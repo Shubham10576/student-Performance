@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Performance &amp; Attendance Dashboard</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <p class="eyebrow">Academic Term Report &middot; Cohort S1000&ndash;S1199</p>
+        <h1>Student Performance &amp; Attendance Dashboard</h1>
+      </div>
+      <div class="topbar-meta">
+        <span class="meta-chip" id="data-source-badge">Source: data/clean CSV</span>
+        <span class="meta-chip">Pass Mark: 40 / 100</span>
+        <span class="meta-chip">Attendance Threshold: 75%</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Slicers Bar -->
+    <section class="slicer-bar" aria-label="Dashboard Filters">
+      <div class="slicer-group">
+        <label for="filter-section">Section</label>
+        <select id="filter-section">
+          <option value="ALL">All Sections (A, B, C)</option>
+          <option value="A">Section A</option>
+          <option value="B">Section B</option>
+          <option value="C">Section C</option>
+        </select>
+      </div>
+
+      <div class="slicer-group">
+        <label for="filter-result">Final Result</label>
+        <select id="filter-result">
+          <option value="ALL">All Results</option>
+          <option value="PASS">PASS Only</option>
+          <option value="FAIL">FAIL Only</option>
+        </select>
+      </div>
+
+      <div class="slicer-group">
+        <label for="filter-subject">Subject</label>
+        <select id="filter-subject">
+          <option value="ALL">All 5 Subjects</option>
+          <option value="MAT101">MAT101 &ndash; Mathematics</option>
+          <option value="PHY101">PHY101 &ndash; Physics</option>
+          <option value="CHE101">CHE101 &ndash; Chemistry</option>
+          <option value="ENG101">ENG101 &ndash; English</option>
+          <option value="CSC101">CSC101 &ndash; Computer Science</option>
+        </select>
+      </div>
+
+      <div class="slicer-group slicer-search">
+        <label for="filter-search">Student ID or Name</label>
+        <input id="filter-search" type="search" placeholder="e.g. S1048 or Priya">
+      </div>
+
+      <div class="slicer-actions">
+        <button type="button" id="reset-filters" class="btn-secondary">Reset Filters</button>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <div class="tabs-shell">
+      <div class="tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Dashboard Pages">
+        <button type="button" role="tab" id="tab-overview" aria-selected="true" focusgroupstart data-panel="panel-overview">
+          1. Overview
+        </button>
+        <button type="button" role="tab" id="tab-results" aria-selected="false" data-panel="panel-results">
+          2. Class Results
+        </button>
+        <button type="button" role="tab" id="tab-toppers" aria-selected="false" data-panel="panel-toppers">
+          3. Toppers
+        </button>
+        <button type="button" role="tab" id="tab-attendance" aria-selected="false" data-panel="panel-attendance">
+          4. Attendance Risk
+        </button>
+      </div>
+
+      <!-- Page 1: Overview -->
+      <section role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0">
+        <div class="panel-body">
+          <div class="kpi-grid" aria-label="Primary Key Performance Indicators">
+            <article class="kpi-card">
+              <span class="kpi-label">Total Students</span>
+              <strong class="kpi-value" id="kpi-total">--</strong>
+              <span class="kpi-sub" id="kpi-total-sub">Across selected filters</span>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-label">Pass Rate %</span>
+              <strong class="kpi-value" id="kpi-pass-rate">--</strong>
+              <span class="kpi-sub" id="kpi-pass-sub">-- passed overall</span>
+            </article>
+            <article class="kpi-card">
+              <span class="kpi-label">Average Percentage</span>
+              <strong class="kpi-value" id="kpi-avg-pct">--</strong>
+              <span class="kpi-sub" id="kpi-avg-sub">Subject scope: All</span>
+            </article>
+            <article class="kpi-card kpi-card--warn">
+              <span class="kpi-label">Low Attendance (&lt;75%)</span>
+              <strong class="kpi-value" id="kpi-low-att">--</strong>
+              <span class="kpi-sub" id="kpi-low-att-sub">Avg attendance: --</span>
+            </article>
+          </div>
+
+          <div class="secondary-metrics">
+            <div class="mini-stat">
+              <span class="mini-label">Students Passed</span>
+              <strong id="mini-passed">--</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-label">Avg Attendance %</span>
+              <strong id="mini-avg-att">--</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-label">Absent / Flagged Entries</span>
+              <strong id="mini-absent">--</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-label">Top Score</span>
+              <strong id="mini-top-score">--</strong>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <article class="card">
+              <div class="card-head">
+                <h2>Overall Grade Distribution</h2>
+                <p class="card-note">Any failed or absent subject forces grade F</p>
+              </div>
+              <div class="donut-layout">
+                <svg id="grade-donut" viewBox="0 0 220 220" class="donut-svg" role="img" aria-label="Grade distribution donut chart"></svg>
+                <ul id="grade-legend" class="legend-list"></ul>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-head">
+                <h2>Cohort Summary &amp; Data Quality Notes</h2>
+                <p class="card-note">Reconciled rules from config.py and sp_compute_results</p>
+              </div>
+              <div id="overview-notes" class="notes-block"></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Page 2: Class Results -->
+      <section role="tabpanel" id="panel-results" aria-labelledby="tab-results" hidden="until-found">
+        <div class="panel-body">
+          <div class="two-col">
+            <article class="card">
+              <div class="card-head">
+                <h2>Average Marks by Subject</h2>
+                <p class="card-note">Dashed line indicates 40-mark subject pass threshold (excl. AB)</p>
+              </div>
+              <div class="chart-wrap">
+                <svg id="subject-bar-chart" viewBox="0 0 560 280" class="chart-svg" role="img" aria-label="Average marks by subject"></svg>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-head">
+                <h2>Pass Rate by Section</h2>
+                <p class="card-note">Derived from v_class_pass_rate</p>
+              </div>
+              <div class="chart-wrap">
+                <svg id="section-pass-chart" viewBox="0 0 460 280" class="chart-svg" role="img" aria-label="Pass rate by section"></svg>
+              </div>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-head card-head--row">
+              <div>
+                <h2>Section &rarr; Student Drill-Down Matrix</h2>
+                <p class="card-note">Click any section row to expand or collapse individual student subject marks</p>
+              </div>
+              <button type="button" id="toggle-all-sections" class="btn-secondary">Expand All</button>
+            </div>
+            <div id="drilldown-container" class="drilldown-list"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Page 3: Toppers -->
+      <section role="tabpanel" id="panel-toppers" aria-labelledby="tab-toppers" hidden="until-found">
+        <div class="panel-body">
+          <div class="topper-banner">
+            <div class="kpi-card">
+              <span class="kpi-label">Top Score in Selection</span>
+              <strong class="kpi-value" id="toppers-top-score">--</strong>
+              <span class="kpi-sub" id="toppers-top-student">--</span>
+            </div>
+            <div class="card tie-callout">
+              <h2>Competition Ranking (RANK() with Ties)</h2>
+              <p id="tie-summary-text">
+                Students with identical overall percentages share the same <code>class_rank</code> and the following rank is skipped (e.g., 1, 2, 2, 4).
+              </p>
+            </div>
+          </div>
+
+          <div class="two-col two-col--wide-right">
+            <article class="card">
+              <div class="card-head">
+                <h2>Top 10 Percentages</h2>
+                <p class="card-note">Ranked descending by overall percentage</p>
+              </div>
+              <div class="chart-wrap">
+                <svg id="toppers-bar-chart" viewBox="0 0 460 340" class="chart-svg" role="img" aria-label="Top 10 student percentages"></svg>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-head card-head--row">
+                <div>
+                  <h2>Toppers Leaderboard (v_toppers)</h2>
+                  <p class="card-note">Click column headers to sort; ties share rank</p>
+                </div>
+                <label class="inline-toggle">
+                  <input type="checkbox" id="show-all-ranked">
+                  <span>Show all ranked students (to inspect ties)</span>
+                </label>
+              </div>
+              <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="toppers-table-caption">
+                <table id="toppers-table">
+                  <caption id="toppers-table-caption" class="sr-only">Top ranked students by overall percentage</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col" data-type="number" aria-sort="ascending">
+                        <button type="button" commandfor="toppers-table" command="--sort" aria-description="Sortable">Rank</button>
+                      </th>
+                      <th scope="col" data-type="text">
+                        <button type="button" commandfor="toppers-table" command="--sort" aria-description="Sortable">ID</button>
+                      </th>
+                      <th scope="col" data-type="text">
+                        <button type="button" commandfor="toppers-table" command="--sort" aria-description="Sortable">Student Name</button>
+                      </th>
+                      <th scope="col" data-type="text">
+                        <button type="button" commandfor="toppers-table" command="--sort" aria-description="Sortable">Sec</button>
+                      </th>
+                      <th scope="col" data-type="number">
+                        <button type="button" commandfor="toppers-table" command="--sort" aria-description="Sortable">Total</button>
+                      </th>
+                      <th scope="col" data-type="number">
+                        <button type="button" commandfor="toppers-table" command="--sort" aria-description="Sortable">%</button>
+                      </th>
+                      <th scope="col" data-type="text">Grade</th>
+                      <th scope="col" data-type="number">
+                        <button type="button" commandfor="toppers-table" command="--sort" aria-description="Sortable">Att %</button>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody id="toppers-tbody"></tbody>
+                </table>
+              </div>
+              <div id="toppers-sort-status" role="status" class="sr-only"></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Page 4: Attendance Risk -->
+      <section role="tabpanel" id="panel-attendance" aria-labelledby="tab-attendance" hidden="until-found">
+        <div class="panel-body">
+          <article class="card">
+            <div class="card-head card-head--row">
+              <div>
+                <h2>Attendance % vs Overall Percentage</h2>
+                <p class="card-note">Vertical threshold at 75% attendance; horizontal pass mark reference at 40%</p>
+              </div>
+              <div class="scatter-legend">
+                <span><i class="dot dot--pass"></i>PASS</span>
+                <span><i class="dot dot--fail"></i>FAIL</span>
+                <span><i class="dot dot--thresh"></i>75% Threshold</span>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <svg id="scatter-chart" viewBox="0 0 820 330" class="chart-svg" role="img" aria-label="Scatter plot of attendance percentage versus overall percentage"></svg>
+            </div>
+            <p class="footnote" id="orphan-footnote"></p>
+          </article>
+
+          <article class="card">
+            <div class="card-head card-head--row">
+              <div>
+                <h2>Low Attendance Students (&lt;75%) &mdash; v_low_attendance</h2>
+                <p class="card-note" id="low-att-table-note">Ordered ascending by attendance %</p>
+              </div>
+              <button type="button" id="export-low-att" class="btn-secondary">Download CSV</button>
+            </div>
+            <div class="table-wrapper" tabindex="0" role="region" aria-labelledby="low-att-caption">
+              <table id="low-att-table">
+                <caption id="low-att-caption" class="sr-only">Students with attendance below 75 percent</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" data-type="text">
+                      <button type="button" commandfor="low-att-table" command="--sort" aria-description="Sortable">ID</button>
+                    </th>
+                    <th scope="col" data-type="text">
+                      <button type="button" commandfor="low-att-table" command="--sort" aria-description="Sortable">Student Name</button>
+                    </th>
+                    <th scope="col" data-type="text">
+                      <button type="button" commandfor="low-att-table" command="--sort" aria-description="Sortable">Sec</button>
+                    </th>
+                    <th scope="col" data-type="number" aria-sort="ascending">
+                      <button type="button" commandfor="low-att-table" command="--sort" aria-description="Sortable">Attendance %</button>
+                    </th>
+                    <th scope="col" data-type="number">
+                      <button type="button" commandfor="low-att-table" command="--sort" aria-description="Sortable">Percentage</button>
+                    </th>
+                    <th scope="col" data-type="number">
+                      <button type="button" commandfor="low-att-table" command="--sort" aria-description="Sortable">Failed Subj</button>
+                    </th>
+                    <th scope="col" data-type="text">
+                      <button type="button" commandfor="low-att-table" command="--sort" aria-description="Sortable">Result</button>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody id="low-att-tbody"></tbody>
+              </table>
+            </div>
+            <div id="low-att-sort-status" role="status" class="sr-only"></div>
+          </article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="chart-tooltip" class="tooltip" hidden></div>
+
+  <footer class="footer">
+    <span>Project No. 12 &middot; Student Performance &amp; Attendance Dashboard</span>
+    <span>Python + Oracle PL/SQL + Power BI Specification</span>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
