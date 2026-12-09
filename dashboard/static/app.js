@@ -759,8 +759,15 @@ async function boot() {
   wireSortableTable("low-att-table", "low-att-sort-status");
   wireControls();
 
-  const res = await fetch("/api/dashboard");
+  let res = await fetch("api/dashboard").catch(() => null);
+  let sourceLabel = "Source: data/clean CSV (local API)";
+  if (!res || !res.ok) {
+    res = await fetch("dashboard.json");
+    sourceLabel = "Source: Static Snapshot (GitHub Pages)";
+  }
   STATE.payload = await res.json();
+  const badge = document.getElementById("data-source-badge");
+  if (badge) badge.textContent = sourceLabel;
   renderAll();
 }
 

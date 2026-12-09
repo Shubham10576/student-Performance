@@ -58,3 +58,7 @@ Merges fragmented student marks and attendance CSVs, cleans edge cases in Python
    python dashboard/server.py
    # Opens on http://localhost:8050
    ```
+4. **Live GitHub Pages Deployment**
+   - Workflow: `.github/workflows/deploy-pages.yml` builds the static bundle via `python dashboard/build_static.py _site`.
+   - Public URL (after enabling **Settings -> Pages -> Source: GitHub Actions**): `https://shubham10576.github.io/student-Performance/`
+
